@@ -1,0 +1,499 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>DSA Tracker — Coding Interview Prep</title>
+<meta name="description" content="Track your Data Structures & Algorithms practice by topic, difficulty and daily streak. Built for coding interview preparation.">
+<style>
+  :root{
+    --bg:#0b0f1a; --bg2:#111827; --card:#151d2e; --card2:#1a2438;
+    --border:#26314a; --text:#e8edf7; --muted:#94a3b8; --faint:#64748b;
+    --accent:#6366f1; --accent2:#8b5cf6; --green:#22c55e; --amber:#f59e0b; --red:#ef4444;
+    --cyan:#06b6d4; --pink:#ec4899; --radius:16px;
+  }
+  *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html{scroll-behavior:smooth}
+  body{
+    font-family:'Segoe UI',system-ui,-apple-system,Roboto,'Helvetica Neue',sans-serif;
+    background:
+      radial-gradient(900px 500px at 85% -10%,rgba(99,102,241,.22),transparent 60%),
+      radial-gradient(700px 450px at -10% 30%,rgba(6,182,212,.14),transparent 60%),
+      var(--bg);
+    color:var(--text); min-height:100vh; padding:20px 16px 48px;
+  }
+  .wrap{max-width:1060px;margin:0 auto}
+
+  /* ---------- Header ---------- */
+  header{text-align:center;padding:18px 0 6px}
+  header .badge{display:inline-block;font-size:12px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;
+    color:#c7d2fe;background:rgba(99,102,241,.16);border:1px solid rgba(99,102,241,.45);
+    padding:5px 14px;border-radius:999px;margin-bottom:12px}
+  header h1{font-size:clamp(30px,6vw,46px);font-weight:900;letter-spacing:-.02em;line-height:1.1}
+  header h1 .grad{background:linear-gradient(90deg,#818cf8,#c084fc,#22d3ee);-webkit-background-clip:text;background-clip:text;color:transparent}
+  header p{color:var(--muted);margin-top:8px;font-size:clamp(14px,2.6vw,16px)}
+
+  /* ---------- Top dashboard ---------- */
+  .dash{display:grid;grid-template-columns:250px 1fr;gap:16px;margin:24px 0 16px}
+  .panel{background:linear-gradient(180deg,var(--card2),var(--card));border:1px solid var(--border);
+    border-radius:var(--radius);padding:20px;box-shadow:0 10px 30px rgba(0,0,0,.35)}
+  .ringBox{display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:6px}
+  .ringWrap{position:relative;width:164px;height:164px}
+  .ringWrap svg{transform:rotate(-90deg)}
+  .ringBg{fill:none;stroke:#232f4a;stroke-width:14}
+  .ringFg{fill:none;stroke:url(#ringGrad);stroke-width:14;stroke-linecap:round;transition:stroke-dashoffset .6s ease}
+  .ringCenter{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center}
+  .ringPct{font-size:38px;font-weight:900;line-height:1}
+  .ringLbl{font-size:12px;color:var(--muted);font-weight:600;letter-spacing:.06em;text-transform:uppercase;margin-top:4px}
+  .ringSub{color:var(--muted);font-size:14px}
+  .ringSub b{color:var(--text)}
+
+  .stats{display:grid;grid-template-columns:repeat(2,1fr);gap:14px}
+  .stat{background:rgba(255,255,255,.03);border:1px solid var(--border);border-radius:14px;padding:16px}
+  .stat .ico{font-size:22px}
+  .stat .num{font-size:30px;font-weight:900;line-height:1.15;margin-top:2px}
+  .stat .lbl{color:var(--muted);font-size:13px;font-weight:600}
+  .stat .hint{color:var(--faint);font-size:12px;margin-top:3px}
+  .flame{filter:drop-shadow(0 0 8px rgba(245,158,11,.65))}
+
+  .practiceRow{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:16px}
+  .btn{cursor:pointer;border:none;border-radius:12px;font-weight:800;font-size:15px;padding:12px 20px;
+    color:#fff;background:linear-gradient(135deg,var(--accent),var(--accent2));
+    box-shadow:0 8px 22px rgba(99,102,241,.4);transition:transform .12s,filter .12s}
+  .btn:hover{filter:brightness(1.1)} .btn:active{transform:scale(.97)}
+  .btn.doneToday{background:linear-gradient(135deg,#16a34a,#22c55e);box-shadow:0 8px 22px rgba(34,197,94,.35)}
+  .btn.ghost{background:transparent;border:1px solid var(--border);color:var(--muted);box-shadow:none;font-weight:700}
+  .btn.ghost:hover{color:var(--text);border-color:var(--faint)}
+  .weekDots{display:flex;gap:6px;align-items:center;margin-left:auto}
+  .weekDots .wd{display:flex;flex-direction:column;align-items:center;gap:3px;font-size:10px;color:var(--faint);font-weight:700}
+  .weekDots .dot{width:22px;height:22px;border-radius:50%;border:2px solid var(--border);background:rgba(255,255,255,.03);
+    display:flex;align-items:center;justify-content:center;font-size:11px;color:#fff}
+  .weekDots .dot.on{background:linear-gradient(135deg,#f59e0b,#ef4444);border-color:transparent}
+  .weekDots .dot.today{border-color:var(--amber)}
+
+  /* ---------- Difficulty ---------- */
+  h2.section{font-size:20px;font-weight:900;margin:26px 2px 4px;display:flex;align-items:center;gap:9px}
+  .sectionSub{color:var(--muted);font-size:14px;margin:0 2px 14px}
+  .diffGrid{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+  .diff{border-radius:var(--radius);padding:18px;border:1px solid var(--border);background:linear-gradient(180deg,var(--card2),var(--card))}
+  .diff .dHead{display:flex;justify-content:space-between;align-items:center}
+  .diff .dName{font-weight:900;font-size:17px}
+  .diff .dShare{font-size:12px;font-weight:800;padding:3px 10px;border-radius:999px}
+  .diff.easy .dName{color:#4ade80}.diff.easy .dShare{background:rgba(34,197,94,.15);color:#4ade80}
+  .diff.med .dName{color:#fbbf24}.diff.med .dShare{background:rgba(245,158,11,.15);color:#fbbf24}
+  .diff.hard .dName{color:#f87171}.diff.hard .dShare{background:rgba(239,68,68,.15);color:#f87171}
+  .diff .dCount{font-size:40px;font-weight:900;margin:8px 0 2px;line-height:1}
+  .diff .dGoal{color:var(--muted);font-size:13px}
+  .bar{height:9px;border-radius:99px;background:#232f4a;overflow:hidden;margin:12px 0 14px}
+  .bar>div{height:100%;border-radius:99px;transition:width .5s ease;width:0}
+  .diff.easy .bar>div{background:linear-gradient(90deg,#16a34a,#4ade80)}
+  .diff.med .bar>div{background:linear-gradient(90deg,#d97706,#fbbf24)}
+  .diff.hard .bar>div{background:linear-gradient(90deg,#dc2626,#f87171)}
+  .stepper{display:flex;gap:8px}
+  .stepBtn{flex:1;cursor:pointer;border:1px solid var(--border);background:rgba(255,255,255,.04);color:var(--text);
+    border-radius:11px;padding:10px 0;font-size:16px;font-weight:900;transition:background .12s,transform .12s}
+  .stepBtn:hover{background:rgba(255,255,255,.1)} .stepBtn:active{transform:scale(.96)}
+  .stepBtn.plus{background:linear-gradient(135deg,var(--accent),var(--accent2));border:none;color:#fff}
+  .stepBtn:disabled{opacity:.35;cursor:not-allowed;transform:none}
+
+  /* ---------- Topics ---------- */
+  .topicGrid{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+  .topic{background:linear-gradient(180deg,var(--card2),var(--card));border:1px solid var(--border);
+    border-radius:var(--radius);padding:18px;transition:border-color .2s,transform .2s;position:relative;overflow:hidden}
+  .topic:hover{border-color:#3b4a6e;transform:translateY(-2px)}
+  .topic.complete{border-color:rgba(34,197,94,.55)}
+  .topic .tHead{display:flex;align-items:flex-start;gap:11px}
+  .topic .tIco{font-size:26px;width:48px;height:48px;flex:0 0 48px;display:flex;align-items:center;justify-content:center;
+    background:rgba(255,255,255,.05);border:1px solid var(--border);border-radius:13px}
+  .topic .tName{font-weight:900;font-size:17px;line-height:1.25}
+  .topic .tDesc{color:var(--muted);font-size:12.5px;line-height:1.45;margin-top:2px}
+  .topic .tCheck{position:absolute;top:14px;right:14px;width:26px;height:26px;border-radius:50%;
+    border:2px solid var(--border);display:flex;align-items:center;justify-content:center;
+    font-size:14px;color:transparent;background:rgba(255,255,255,.03);transition:all .25s}
+  .topic.complete .tCheck{background:var(--green);border-color:var(--green);color:#fff}
+  .topic .tNums{display:flex;justify-content:space-between;align-items:baseline;margin-top:14px}
+  .topic .tSolved{font-size:24px;font-weight:900}
+  .topic .tSolved span{color:var(--faint);font-size:15px;font-weight:700}
+  .topic .tPct{font-weight:900;font-size:15px;color:#a5b4fc}
+  .topic.complete .tPct{color:#4ade80}
+  .topic .bar{margin:8px 0 13px}
+  .topic .bar>div{background:linear-gradient(90deg,var(--accent),var(--cyan))}
+  .topic.complete .bar>div{background:linear-gradient(90deg,#16a34a,#4ade80)}
+  .topic .stepper .stepBtn{padding:9px 0;font-size:15px}
+  .milestones{display:flex;gap:14px;margin-top:13px;flex-wrap:wrap}
+  .milestones label{display:flex;align-items:center;gap:6px;font-size:12.5px;color:var(--muted);font-weight:700;cursor:pointer;user-select:none}
+  .milestones input{appearance:none;width:18px;height:18px;border-radius:6px;border:2px solid var(--border);
+    background:rgba(255,255,255,.03);cursor:pointer;position:relative;transition:all .15s;flex:0 0 18px}
+  .milestones input:checked{background:var(--accent);border-color:var(--accent)}
+  .milestones input:checked::after{content:'✓';position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#fff;font-size:12px;font-weight:900}
+  .milestones label:has(input:checked){color:var(--text)}
+
+  .quote{margin:28px auto 0;max-width:680px;text-align:center;color:var(--muted);font-size:15px;line-height:1.6}
+  .quote b{color:var(--text)}
+  footer{text-align:center;color:var(--faint);font-size:13px;margin-top:22px;line-height:1.7}
+  .resetLink{background:none;border:none;color:var(--faint);font-size:13px;cursor:pointer;text-decoration:underline;font-family:inherit}
+  .resetLink:hover{color:#f87171}
+  .toast{position:fixed;left:50%;bottom:26px;transform:translate(-50%,80px);background:#1e293b;color:#fff;
+    border:1px solid var(--border);padding:12px 22px;border-radius:999px;font-weight:700;font-size:14px;
+    box-shadow:0 14px 34px rgba(0,0,0,.5);opacity:0;transition:all .35s ease;z-index:50;pointer-events:none;max-width:92vw;text-align:center}
+  .toast.show{transform:translate(-50%,0);opacity:1}
+
+  @media(max-width:860px){.topicGrid{grid-template-columns:repeat(2,1fr)}}
+  @media(max-width:680px){
+    .dash{grid-template-columns:1fr}
+    .diffGrid{grid-template-columns:1fr}
+    .weekDots{margin-left:0}
+  }
+  @media(max-width:520px){
+    body{padding:14px 12px 40px}
+    .topicGrid{grid-template-columns:1fr}
+    .stats{grid-template-columns:repeat(2,1fr);gap:10px}
+    .stat .num{font-size:24px}
+    .panel{padding:16px}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header>
+    <span class="badge">💻 Coding Interview Prep</span>
+    <h1>DSA <span class="grad">Tracker</span></h1>
+    <p>Master Data Structures &amp; Algorithms topic by topic — the skill that decides IT interviews and packages.</p>
+  </header>
+
+  <!-- ===== Dashboard ===== -->
+  <div class="dash">
+    <div class="panel ringBox">
+      <div class="ringWrap">
+        <svg width="164" height="164" viewBox="0 0 164 164">
+          <defs>
+            <linearGradient id="ringGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" stop-color="#6366f1"/><stop offset="55%" stop-color="#8b5cf6"/><stop offset="100%" stop-color="#06b6d4"/>
+            </linearGradient>
+          </defs>
+          <circle class="ringBg" cx="82" cy="82" r="72"></circle>
+          <circle class="ringFg" id="ringFg" cx="82" cy="82" r="72"></circle>
+        </svg>
+        <div class="ringCenter">
+          <div class="ringPct" id="overallPct">0%</div>
+          <div class="ringLbl">Complete</div>
+        </div>
+      </div>
+      <div class="ringSub"><b id="solvedTotal">0</b> of <b id="targetTotal">0</b> problems solved</div>
+      <div class="ringSub" id="topicsDoneLbl">0 of 12 topics finished</div>
+    </div>
+
+    <div class="panel">
+      <div class="stats">
+        <div class="stat">
+          <div class="ico flame">🔥</div>
+          <div class="num" id="streakNum">0 days</div>
+          <div class="lbl">Practice streak</div>
+          <div class="hint" id="bestStreakLbl">Best streak: 0 days</div>
+        </div>
+        <div class="stat">
+          <div class="ico">🧩</div>
+          <div class="num" id="todayNum">0</div>
+          <div class="lbl">Problems today</div>
+          <div class="hint">Goal: 3+ every day</div>
+        </div>
+        <div class="stat">
+          <div class="ico">📅</div>
+          <div class="num" id="daysNum">0</div>
+          <div class="lbl">Total practice days</div>
+          <div class="hint">Consistency beats intensity</div>
+        </div>
+        <div class="stat">
+          <div class="ico">🏆</div>
+          <div class="num" id="levelNum">Beginner</div>
+          <div class="lbl">Current level</div>
+          <div class="hint" id="levelHint">Solve 25 problems to level up</div>
+        </div>
+      </div>
+      <div class="practiceRow">
+        <button class="btn" id="practiceBtn">✅ I practiced today</button>
+        <div class="weekDots" id="weekDots" title="Last 7 days"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== Difficulty ===== -->
+  <h2 class="section">🎯 Difficulty Split</h2>
+  <p class="sectionSub">Interviews lean heavily on Medium problems — aim for roughly 30% Easy, 50% Medium, 20% Hard.</p>
+  <div class="diffGrid" id="diffGrid"></div>
+
+  <!-- ===== Topics ===== -->
+  <h2 class="section">📚 Topics Roadmap</h2>
+  <p class="sectionSub">Tap <b>+1</b> every time you solve a problem in that topic. Tick <b>Learned</b> after studying the theory and <b>Revised</b> after a second pass — revision is where it sticks.</p>
+  <div class="topicGrid" id="topicGrid"></div>
+
+  <p class="quote">“First, solve the problem. Then, write the code.”<br><b>One problem a day for a year beats 100 problems in a panic week before placements.</b></p>
+
+  <footer>
+    Progress is saved automatically in your browser (localStorage) — no account needed.<br>
+    <button class="resetLink" id="resetBtn">Reset all progress</button>
+  </footer>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+'use strict';
+
+/* ================= Data ================= */
+const TOPICS = [
+  {id:'arrays',    icon:'📊', name:'Arrays',        target:40, desc:'Two pointers, sliding window, prefix sums — the base of everything.'},
+  {id:'strings',   icon:'🔤', name:'Strings',       target:30, desc:'Pattern matching, palindromes, anagrams, parsing.'},
+  {id:'linked',    icon:'🔗', name:'Linked List',   target:25, desc:'Reversal, cycle detection, merge, fast & slow pointers.'},
+  {id:'stack',     icon:'🥞', name:'Stack',         target:20, desc:'Monotonic stack, valid parentheses, next greater element.'},
+  {id:'queue',     icon:'🚶', name:'Queue',         target:15, desc:'BFS order, deque tricks, circular queue, sliding max.'},
+  {id:'trees',     icon:'🌳', name:'Trees',         target:35, desc:'DFS/BFS traversals, BST, LCA, diameter, views.'},
+  {id:'graphs',    icon:'🕸️', name:'Graphs',        target:30, desc:'BFS/DFS, Dijkstra, topo sort, union-find, MST.'},
+  {id:'dp',        icon:'🧠', name:'Dynamic Programming', target:40, desc:'Knapsack, LIS, LCS, grid DP — the highest-value interview topic.'},
+  {id:'sorting',   icon:'🔀', name:'Sorting',       target:15, desc:'Merge/quick sort, counting sort, custom comparators.'},
+  {id:'searching', icon:'🔍', name:'Searching',     target:20, desc:'Binary search on answer, rotated arrays, bounds.'},
+  {id:'recursion', icon:'🪆', name:'Recursion & Backtracking', target:25, desc:'Subsets, permutations, N-Queens, Sudoku solver.'},
+  {id:'hashing',   icon:'🗂️', name:'Hashing',       target:20, desc:'Hash maps/sets, frequency counting, two-sum patterns.'}
+];
+const DIFFS = [
+  {id:'easy',   name:'🟢 Easy',   cls:'easy', goal:95},
+  {id:'medium', name:'🟡 Medium', cls:'med',  goal:160},
+  {id:'hard',   name:'🔴 Hard',   cls:'hard', goal:60}
+];
+const LEVELS = [
+  {min:0,   name:'Beginner'},
+  {min:25,  name:'Explorer'},
+  {min:75,  name:'Practitioner'},
+  {min:150, name:'Problem Solver'},
+  {min:225, name:'Interview Ready'},
+  {min:300, name:'DSA Pro 🏆'}
+];
+
+/* ================= State ================= */
+const KEY = 'dsaTracker.v1';
+let state = load();
+function defaults(){
+  const t = {};
+  TOPICS.forEach(x => t[x.id] = {solved:0, learned:false, revised:false});
+  return {topics:t, diff:{easy:0, medium:0, hard:0}, practiceDays:[], dailyCounts:{}};
+}
+function load(){
+  try{
+    const raw = localStorage.getItem(KEY);
+    if(!raw) return defaults();
+    const s = JSON.parse(raw), d = defaults();
+    // merge defensively so new topics/fields never break old saves
+    TOPICS.forEach(x => { if(s.topics && s.topics[x.id]) d.topics[x.id] = Object.assign(d.topics[x.id], s.topics[x.id]); });
+    if(s.diff) d.diff = Object.assign(d.diff, s.diff);
+    if(Array.isArray(s.practiceDays)) d.practiceDays = s.practiceDays;
+    if(s.dailyCounts) d.dailyCounts = s.dailyCounts;
+    return d;
+  }catch(e){ return defaults(); }
+}
+function save(){ try{ localStorage.setItem(KEY, JSON.stringify(state)); }catch(e){} }
+
+/* ================= Dates & streak ================= */
+function dayKey(d){
+  const x = d ? new Date(d) : new Date();
+  return x.getFullYear() + '-' + String(x.getMonth()+1).padStart(2,'0') + '-' + String(x.getDate()).padStart(2,'0');
+}
+function markPracticed(){
+  const today = dayKey();
+  if(!state.practiceDays.includes(today)){
+    state.practiceDays.push(today);
+    state.practiceDays.sort();
+  }
+}
+function currentStreak(){
+  const set = new Set(state.practiceDays);
+  let streak = 0;
+  const d = new Date();
+  if(!set.has(dayKey(d))) d.setDate(d.getDate() - 1); // streak survives until end of today
+  while(set.has(dayKey(d))){ streak++; d.setDate(d.getDate() - 1); }
+  return streak;
+}
+function bestStreak(){
+  if(!state.practiceDays.length) return 0;
+  const days = [...new Set(state.practiceDays)].sort();
+  let best = 1, run = 1;
+  for(let i = 1; i < days.length; i++){
+    const prev = new Date(days[i-1] + 'T00:00:00'), cur = new Date(days[i] + 'T00:00:00');
+    if(Math.round((cur - prev) / 86400000) === 1){ run++; best = Math.max(best, run); }
+    else run = 1;
+  }
+  return best;
+}
+
+/* ================= Helpers ================= */
+const $ = id => document.getElementById(id);
+const clamp = (v,a,b) => Math.max(a, Math.min(b, v));
+let toastTimer = null;
+function toast(msg){
+  const t = $('toast'); t.textContent = msg; t.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.classList.remove('show'), 2600);
+}
+function totals(){
+  let solved = 0, target = 0, doneTopics = 0;
+  TOPICS.forEach(x => {
+    const s = state.topics[x.id].solved;
+    solved += s; target += x.target;
+    if(s >= x.target) doneTopics++;
+  });
+  return {solved, target, doneTopics};
+}
+
+/* ================= Render ================= */
+const CIRC = 2 * Math.PI * 72;
+function renderDashboard(){
+  const {solved, target, doneTopics} = totals();
+  const pct = target ? Math.round(solved / target * 100) : 0;
+  $('overallPct').textContent = pct + '%';
+  $('solvedTotal').textContent = solved;
+  $('targetTotal').textContent = target;
+  $('topicsDoneLbl').textContent = doneTopics + ' of ' + TOPICS.length + ' topics finished';
+  const ring = $('ringFg');
+  ring.style.strokeDasharray = CIRC;
+  ring.style.strokeDashoffset = CIRC * (1 - clamp(solved / target, 0, 1));
+
+  const streak = currentStreak();
+  $('streakNum').textContent = streak + (streak === 1 ? ' day' : ' days');
+  $('bestStreakLbl').textContent = 'Best streak: ' + bestStreak() + ' days';
+  $('todayNum').textContent = state.dailyCounts[dayKey()] || 0;
+  $('daysNum').textContent = new Set(state.practiceDays).size;
+
+  let level = LEVELS[0], next = null;
+  for(let i = 0; i < LEVELS.length; i++){
+    if(solved >= LEVELS[i].min) level = LEVELS[i];
+    else { next = LEVELS[i]; break; }
+  }
+  $('levelNum').textContent = level.name;
+  $('levelHint').textContent = next
+    ? 'Solve ' + (next.min - solved) + ' more to reach ' + next.name
+    : 'Top level reached — keep revising!';
+
+  const practicedToday = state.practiceDays.includes(dayKey());
+  const btn = $('practiceBtn');
+  btn.textContent = practicedToday ? '🔥 Practiced today — keep it up!' : '✅ I practiced today';
+  btn.classList.toggle('doneToday', practicedToday);
+
+  // last-7-days dots (oldest → today)
+  const set = new Set(state.practiceDays);
+  const names = ['S','M','T','W','T','F','S'];
+  let html = '';
+  for(let i = 6; i >= 0; i--){
+    const d = new Date(); d.setDate(d.getDate() - i);
+    const on = set.has(dayKey(d));
+    html += '<div class="wd"><div class="dot' + (on ? ' on' : '') + (i === 0 ? ' today' : '') + '">' +
+            (on ? '🔥' : '') + '</div>' + names[d.getDay()] + '</div>';
+  }
+  $('weekDots').innerHTML = html;
+}
+
+function renderDiffs(){
+  const totalDiff = DIFFS.reduce((a,d) => a + state.diff[d.id], 0);
+  $('diffGrid').innerHTML = DIFFS.map(d => {
+    const n = state.diff[d.id];
+    const share = totalDiff ? Math.round(n / totalDiff * 100) : 0;
+    const pct = clamp(Math.round(n / d.goal * 100), 0, 100);
+    return '<div class="diff ' + d.cls + '">' +
+      '<div class="dHead"><span class="dName">' + d.name + '</span><span class="dShare">' + share + '% of solved</span></div>' +
+      '<div class="dCount">' + n + '</div>' +
+      '<div class="dGoal">Goal: ' + d.goal + ' problems · ' + pct + '% there</div>' +
+      '<div class="bar"><div style="width:' + pct + '%"></div></div>' +
+      '<div class="stepper">' +
+        '<button class="stepBtn" data-diff="' + d.id + '" data-delta="-1" ' + (n <= 0 ? 'disabled' : '') + ' aria-label="Remove one ' + d.id + '">−1</button>' +
+        '<button class="stepBtn plus" data-diff="' + d.id + '" data-delta="1" aria-label="Add one ' + d.id + '">+1 Solved</button>' +
+      '</div></div>';
+  }).join('');
+}
+
+function renderTopics(){
+  $('topicGrid').innerHTML = TOPICS.map(x => {
+    const s = state.topics[x.id];
+    const pct = clamp(Math.round(s.solved / x.target * 100), 0, 100);
+    const complete = s.solved >= x.target;
+    return '<div class="topic' + (complete ? ' complete' : '') + '">' +
+      '<div class="tCheck">✓</div>' +
+      '<div class="tHead"><div class="tIco">' + x.icon + '</div>' +
+        '<div><div class="tName">' + x.name + '</div><div class="tDesc">' + x.desc + '</div></div></div>' +
+      '<div class="tNums"><div class="tSolved">' + s.solved + ' <span>/ ' + x.target + '</span></div>' +
+        '<div class="tPct">' + pct + '%</div></div>' +
+      '<div class="bar"><div style="width:' + pct + '%"></div></div>' +
+      '<div class="stepper">' +
+        '<button class="stepBtn" data-topic="' + x.id + '" data-delta="-1" ' + (s.solved <= 0 ? 'disabled' : '') + ' aria-label="Remove one from ' + x.name + '">−1</button>' +
+        '<button class="stepBtn plus" data-topic="' + x.id + '" data-delta="1" aria-label="Add one to ' + x.name + '">+1 Solved</button>' +
+      '</div>' +
+      '<div class="milestones">' +
+        '<label><input type="checkbox" data-mile="' + x.id + ':learned" ' + (s.learned ? 'checked' : '') + '> 📖 Learned</label>' +
+        '<label><input type="checkbox" data-mile="' + x.id + ':revised" ' + (s.revised ? 'checked' : '') + '> 🔁 Revised</label>' +
+      '</div></div>';
+  }).join('');
+}
+
+function renderAll(){ renderDashboard(); renderDiffs(); renderTopics(); }
+
+/* ================= Actions ================= */
+function bumpDaily(delta){
+  const today = dayKey();
+  state.dailyCounts[today] = Math.max(0, (state.dailyCounts[today] || 0) + delta);
+  if(delta > 0) markPracticed();
+}
+
+document.addEventListener('click', e => {
+  const btn = e.target.closest('.stepBtn');
+  if(!btn || btn.disabled) return;
+  const delta = parseInt(btn.dataset.delta, 10);
+
+  if(btn.dataset.topic){
+    const topic = TOPICS.find(x => x.id === btn.dataset.topic);
+    const s = state.topics[topic.id];
+    const before = s.solved;
+    s.solved = clamp(s.solved + delta, 0, topic.target * 2);
+    if(s.solved !== before){
+      bumpDaily(delta);
+      if(delta > 0 && s.solved === topic.target) toast('🎉 ' + topic.name + ' target complete! Amazing work.');
+      else if(delta > 0 && s.solved % 10 === 0) toast('💪 ' + s.solved + ' ' + topic.name + ' problems solved!');
+    }
+  }
+  if(btn.dataset.diff){
+    const id = btn.dataset.diff;
+    const before = state.diff[id];
+    state.diff[id] = Math.max(0, before + delta);
+    if(state.diff[id] !== before) bumpDaily(delta);
+  }
+  save(); renderAll();
+});
+
+document.addEventListener('change', e => {
+  const box = e.target.closest('input[data-mile]');
+  if(!box) return;
+  const [id, field] = box.dataset.mile.split(':');
+  state.topics[id][field] = box.checked;
+  if(box.checked){
+    markPracticed();
+    const topic = TOPICS.find(x => x.id === id);
+    toast(field === 'learned' ? '📖 ' + topic.name + ' theory learned!' : '🔁 ' + topic.name + ' revised — it will stick now.');
+  }
+  save(); renderDashboard();
+});
+
+$('practiceBtn').addEventListener('click', () => {
+  const already = state.practiceDays.includes(dayKey());
+  markPracticed(); save(); renderDashboard();
+  toast(already ? '🔥 Already counted today. Solve one more?' :
+    '🔥 Day counted! Streak: ' + currentStreak() + ' day' + (currentStreak() === 1 ? '' : 's'));
+});
+
+$('resetBtn').addEventListener('click', () => {
+  if(confirm('Reset ALL DSA progress? This cannot be undone.')){
+    state = defaults(); save(); renderAll();
+    toast('Progress reset. Fresh start — day 1, let\'s go! 🚀');
+  }
+});
+
+renderAll();
+</script>
+</body>
+</html>
