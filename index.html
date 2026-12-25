@@ -90,7 +90,7 @@
   .diff.med .bar>div{background:linear-gradient(90deg,#d97706,#fbbf24)}
   .diff.hard .bar>div{background:linear-gradient(90deg,#dc2626,#f87171)}
   .stepper{display:flex;gap:8px}
-  .stepBtn{flex:1;cursor:pointer;border:1px solid var(--border);background:rgba(255,255,255,.04);color:var(--text);
+  .stepBtn{flex:1;min-height:44px;cursor:pointer;border:1px solid var(--border);background:rgba(255,255,255,.04);color:var(--text);
     border-radius:11px;padding:10px 0;font-size:16px;font-weight:900;transition:background .12s,transform .12s}
   .stepBtn:hover{background:rgba(255,255,255,.1)} .stepBtn:active{transform:scale(.96)}
   .stepBtn.plus{background:linear-gradient(135deg,var(--accent),var(--accent2));border:none;color:#fff}
@@ -102,7 +102,7 @@
     border-radius:var(--radius);padding:18px;transition:border-color .2s,transform .2s;position:relative;overflow:hidden}
   .topic:hover{border-color:#3b4a6e;transform:translateY(-2px)}
   .topic.complete{border-color:rgba(34,197,94,.55)}
-  .topic .tHead{display:flex;align-items:flex-start;gap:11px}
+  .topic .tHead{display:flex;align-items:flex-start;gap:11px;padding-right:34px}
   .topic .tIco{font-size:26px;width:48px;height:48px;flex:0 0 48px;display:flex;align-items:center;justify-content:center;
     background:rgba(255,255,255,.05);border:1px solid var(--border);border-radius:13px}
   .topic .tName{font-weight:900;font-size:17px;line-height:1.25}
@@ -121,7 +121,7 @@
   .topic.complete .bar>div{background:linear-gradient(90deg,#16a34a,#4ade80)}
   .topic .stepper .stepBtn{padding:9px 0;font-size:15px}
   .milestones{display:flex;gap:14px;margin-top:13px;flex-wrap:wrap}
-  .milestones label{display:flex;align-items:center;gap:6px;font-size:12.5px;color:var(--muted);font-weight:700;cursor:pointer;user-select:none}
+  .milestones label{display:flex;align-items:center;gap:6px;min-height:36px;padding:4px 0;font-size:12.5px;color:var(--muted);font-weight:700;cursor:pointer;user-select:none}
   .milestones input{appearance:none;width:18px;height:18px;border-radius:6px;border:2px solid var(--border);
     background:rgba(255,255,255,.03);cursor:pointer;position:relative;transition:all .15s;flex:0 0 18px}
   .milestones input:checked{background:var(--accent);border-color:var(--accent)}
@@ -131,7 +131,7 @@
   .quote{margin:28px auto 0;max-width:680px;text-align:center;color:var(--muted);font-size:15px;line-height:1.6}
   .quote b{color:var(--text)}
   footer{text-align:center;color:var(--faint);font-size:13px;margin-top:22px;line-height:1.7}
-  .resetLink{background:none;border:none;color:var(--faint);font-size:13px;cursor:pointer;text-decoration:underline;font-family:inherit}
+  .resetLink{background:none;border:none;padding:10px;color:var(--faint);font-size:13px;cursor:pointer;text-decoration:underline;font-family:inherit}
   .resetLink:hover{color:#f87171}
   .toast{position:fixed;left:50%;bottom:26px;transform:translate(-50%,80px);background:#1e293b;color:#fff;
     border:1px solid var(--border);padding:12px 22px;border-radius:999px;font-weight:700;font-size:14px;
@@ -276,7 +276,7 @@ let state = load();
 function defaults(){
   const t = {};
   TOPICS.forEach(x => t[x.id] = {solved:0, learned:false, revised:false});
-  return {topics:t, diff:{easy:0, medium:0, hard:0}, practiceDays:[], dailyCounts:{}};
+  return {topics:t, diff:{easy:0, medium:0, hard:0}, practiceDays:[], dailyCounts:{}, bumpLog:{date:'', count:0}};
 }
 function load(){
   try{
@@ -284,14 +284,26 @@ function load(){
     if(!raw) return defaults();
     const s = JSON.parse(raw), d = defaults();
     // merge defensively so new topics/fields never break old saves
-    TOPICS.forEach(x => { if(s.topics && s.topics[x.id]) d.topics[x.id] = Object.assign(d.topics[x.id], s.topics[x.id]); });
-    if(s.diff) d.diff = Object.assign(d.diff, s.diff);
-    if(Array.isArray(s.practiceDays)) d.practiceDays = s.practiceDays;
-    if(s.dailyCounts) d.dailyCounts = s.dailyCounts;
+    const num = (v, max) => (typeof v === 'number' && isFinite(v)) ? Math.max(0, Math.min(max, Math.floor(v))) : 0;
+    TOPICS.forEach(x => {
+      const t = s.topics && s.topics[x.id];
+      if(t) d.topics[x.id] = {solved:num(t.solved, x.target * 2), learned:!!t.learned, revised:!!t.revised};
+    });
+    if(s.diff) DIFFS.forEach(x => d.diff[x.id] = num(s.diff[x.id], 100000));
+    if(Array.isArray(s.practiceDays))
+      d.practiceDays = [...new Set(s.practiceDays.filter(v =>
+        typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v) &&
+        !isNaN(new Date(v + 'T00:00:00').getTime())))].sort();
+    if(s.dailyCounts && typeof s.dailyCounts === 'object')
+      Object.keys(s.dailyCounts).forEach(k => {
+        if(/^\d{4}-\d{2}-\d{2}$/.test(k)) d.dailyCounts[k] = num(s.dailyCounts[k], 100000);
+      });
+    if(s.bumpLog && typeof s.bumpLog.date === 'string')
+      d.bumpLog = {date:s.bumpLog.date, count:num(s.bumpLog.count, 100000)};
     return d;
   }catch(e){ return defaults(); }
 }
-function save(){ try{ localStorage.setItem(KEY, JSON.stringify(state)); }catch(e){} }
+function save(){ try{ localStorage.setItem(KEY, JSON.stringify(state)); return true; }catch(e){ return false; } }
 
 /* ================= Dates & streak ================= */
 function dayKey(d){
@@ -348,7 +360,7 @@ function totals(){
 const CIRC = 2 * Math.PI * 72;
 function renderDashboard(){
   const {solved, target, doneTopics} = totals();
-  const pct = target ? Math.round(solved / target * 100) : 0;
+  const pct = target ? clamp(Math.round(solved / target * 100), 0, 100) : 0;
   $('overallPct').textContent = pct + '%';
   $('solvedTotal').textContent = solved;
   $('targetTotal').textContent = target;
@@ -437,8 +449,17 @@ function renderAll(){ renderDashboard(); renderDiffs(); renderTopics(); }
 /* ================= Actions ================= */
 function bumpDaily(delta){
   const today = dayKey();
-  state.dailyCounts[today] = Math.max(0, (state.dailyCounts[today] || 0) + delta);
-  if(delta > 0) markPracticed();
+  if(!state.bumpLog || state.bumpLog.date !== today) state.bumpLog = {date:today, count:0};
+  if(delta > 0){
+    state.dailyCounts[today] = (state.dailyCounts[today] || 0) + 1;
+    state.bumpLog.count++;
+    markPracticed();
+  } else if(state.bumpLog.count > 0){
+    // Only undo today's own increments; correcting an old total must not
+    // reduce today's count or erase a practice day.
+    state.dailyCounts[today] = Math.max(0, (state.dailyCounts[today] || 0) - 1);
+    state.bumpLog.count--;
+  }
 }
 
 document.addEventListener('click', e => {
@@ -463,7 +484,8 @@ document.addEventListener('click', e => {
     state.diff[id] = Math.max(0, before + delta);
     if(state.diff[id] !== before) bumpDaily(delta);
   }
-  save(); renderAll();
+  const saved = save(); renderAll();
+  if(!saved) toast('⚠️ Could not save on this device (storage full or blocked)');
 });
 
 document.addEventListener('change', e => {
@@ -476,19 +498,22 @@ document.addEventListener('change', e => {
     const topic = TOPICS.find(x => x.id === id);
     toast(field === 'learned' ? '📖 ' + topic.name + ' theory learned!' : '🔁 ' + topic.name + ' revised — it will stick now.');
   }
-  save(); renderDashboard();
+  if(!save()) toast('⚠️ Could not save on this device (storage full or blocked)');
+  renderDashboard();
 });
 
 $('practiceBtn').addEventListener('click', () => {
   const already = state.practiceDays.includes(dayKey());
-  markPracticed(); save(); renderDashboard();
+  markPracticed(); const saved = save(); renderDashboard();
+  if(!saved){ toast('⚠️ Could not save on this device (storage full or blocked)'); return; }
   toast(already ? '🔥 Already counted today. Solve one more?' :
     '🔥 Day counted! Streak: ' + currentStreak() + ' day' + (currentStreak() === 1 ? '' : 's'));
 });
 
 $('resetBtn').addEventListener('click', () => {
   if(confirm('Reset ALL DSA progress? This cannot be undone.')){
-    state = defaults(); save(); renderAll();
+    state = defaults(); const saved = save(); renderAll();
+    if(!saved){ toast('⚠️ Could not save on this device (storage full or blocked)'); return; }
     toast('Progress reset. Fresh start — day 1, let\'s go! 🚀');
   }
 });
