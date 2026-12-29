@@ -213,6 +213,7 @@
       </div>
       <div class="practiceRow">
         <button class="btn" id="practiceBtn">✅ I practiced today</button>
+        <button class="btn ghost" id="pickTopicBtn" type="button">🎲 Pick today's topic</button>
         <div class="weekDots" id="weekDots" title="Last 7 days"></div>
       </div>
     </div>
@@ -291,12 +292,10 @@ function load(){
     });
     if(s.diff) DIFFS.forEach(x => d.diff[x.id] = num(s.diff[x.id], 100000));
     if(Array.isArray(s.practiceDays))
-      d.practiceDays = [...new Set(s.practiceDays.filter(v =>
-        typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v) &&
-        !isNaN(new Date(v + 'T00:00:00').getTime())))].sort();
+      d.practiceDays = [...new Set(s.practiceDays.filter(v => isValidDay(v) && v <= dayKey()))].sort();
     if(s.dailyCounts && typeof s.dailyCounts === 'object')
       Object.keys(s.dailyCounts).forEach(k => {
-        if(/^\d{4}-\d{2}-\d{2}$/.test(k)) d.dailyCounts[k] = num(s.dailyCounts[k], 100000);
+        if(isValidDay(k) && k <= dayKey()) d.dailyCounts[k] = num(s.dailyCounts[k], 100000);
       });
     if(s.bumpLog && typeof s.bumpLog.date === 'string'){
       // migrate old {count} log: it mixed topic+diff clicks, so seed both sides
@@ -312,6 +311,12 @@ function load(){
 function save(){ try{ localStorage.setItem(KEY, JSON.stringify(state)); return true; }catch(e){ return false; } }
 
 /* ================= Dates & streak ================= */
+function isValidDay(s){
+  if(typeof s !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(s)) return false;
+  const p = s.split('-').map(Number);
+  const d = new Date(p[0], p[1] - 1, p[2]);
+  return d.getFullYear() === p[0] && d.getMonth() === p[1] - 1 && d.getDate() === p[2];
+}
 function dayKey(d){
   const x = d ? new Date(d) : new Date();
   return x.getFullYear() + '-' + String(x.getMonth()+1).padStart(2,'0') + '-' + String(x.getDate()).padStart(2,'0');
@@ -432,7 +437,7 @@ function renderTopics(){
     const s = state.topics[x.id];
     const pct = clamp(Math.round(s.solved / x.target * 100), 0, 100);
     const complete = s.solved >= x.target;
-    return '<div class="topic' + (complete ? ' complete' : '') + '">' +
+    return '<div class="topic' + (complete ? ' complete' : '') + '" id="topic-' + x.id + '">' +
       '<div class="tCheck">✓</div>' +
       '<div class="tHead"><div class="tIco">' + x.icon + '</div>' +
         '<div><div class="tName">' + x.name + '</div><div class="tDesc">' + x.desc + '</div></div></div>' +
@@ -495,7 +500,7 @@ document.addEventListener('click', e => {
   if(btn.dataset.diff){
     const id = btn.dataset.diff;
     const before = state.diff[id];
-    state.diff[id] = Math.max(0, before + delta);
+    state.diff[id] = clamp(before + delta, 0, 100000);
     if(state.diff[id] !== before) bumpDaily(delta, 'diff');
   }
   const saved = save(); renderAll();
@@ -524,6 +529,18 @@ $('practiceBtn').addEventListener('click', () => {
     '🔥 Day counted! Streak: ' + currentStreak() + ' day' + (currentStreak() === 1 ? '' : 's'));
 });
 
+$('pickTopicBtn').addEventListener('click', () => {
+  const open = TOPICS.filter(x => state.topics[x.id].solved < x.target);
+  if(!open.length){ toast('🏆 All topic targets complete — revise your weakest topic!'); return; }
+  open.sort((a, b) => (state.topics[a.id].solved / a.target) - (state.topics[b.id].solved / b.target));
+  const weakest = open.filter(x => state.topics[x.id].solved / x.target <= state.topics[open[0].id].solved / open[0].target + 0.05);
+  const chosen = weakest[Math.floor(Math.random() * weakest.length)];
+  toast('🎯 Today: ' + chosen.icon + ' ' + chosen.name + ' (' + state.topics[chosen.id].solved + '/' + chosen.target + ') — solve 3 problems!');
+  const card = $('topic-' + chosen.id);
+  if(card){ card.scrollIntoView({behavior:'smooth', block:'center'});
+    card.style.outline = '3px solid var(--amber)';
+    setTimeout(() => { card.style.outline = ''; }, 2600); }
+});
 $('resetBtn').addEventListener('click', () => {
   if(confirm('Reset ALL DSA progress? This cannot be undone.')){
     state = defaults(); const saved = save(); renderAll();
