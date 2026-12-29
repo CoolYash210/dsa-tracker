@@ -276,7 +276,7 @@ let state = load();
 function defaults(){
   const t = {};
   TOPICS.forEach(x => t[x.id] = {solved:0, learned:false, revised:false});
-  return {topics:t, diff:{easy:0, medium:0, hard:0}, practiceDays:[], dailyCounts:{}, bumpLog:{date:'', count:0}};
+  return {topics:t, diff:{easy:0, medium:0, hard:0}, practiceDays:[], dailyCounts:{}, bumpLog:{date:'', topic:0, diff:0, base:0}};
 }
 function load(){
   try{
@@ -298,8 +298,14 @@ function load(){
       Object.keys(s.dailyCounts).forEach(k => {
         if(/^\d{4}-\d{2}-\d{2}$/.test(k)) d.dailyCounts[k] = num(s.dailyCounts[k], 100000);
       });
-    if(s.bumpLog && typeof s.bumpLog.date === 'string')
-      d.bumpLog = {date:s.bumpLog.date, count:num(s.bumpLog.count, 100000)};
+    if(s.bumpLog && typeof s.bumpLog.date === 'string'){
+      // migrate old {count} log: it mixed topic+diff clicks, so seed both sides
+      const old = num(s.bumpLog.count, 100000);
+      d.bumpLog = {date:s.bumpLog.date,
+        topic: s.bumpLog.topic != null ? num(s.bumpLog.topic, 100000) : old,
+        diff: s.bumpLog.diff != null ? num(s.bumpLog.diff, 100000) : old,
+        base: num(s.bumpLog.base, 100000)};
+    }
     return d;
   }catch(e){ return defaults(); }
 }
@@ -447,19 +453,27 @@ function renderTopics(){
 function renderAll(){ renderDashboard(); renderDiffs(); renderTopics(); }
 
 /* ================= Actions ================= */
-function bumpDaily(delta){
+function bumpDaily(delta, source){
   const today = dayKey();
-  if(!state.bumpLog || state.bumpLog.date !== today) state.bumpLog = {date:today, count:0};
+  if(!state.bumpLog || state.bumpLog.date !== today)
+    state.bumpLog = {date:today, topic:0, diff:0, base:0};
+  const log = state.bumpLog;
+  if(log.base == null) log.base = 0;
+  // One solved problem is normally logged twice (topic + difficulty), so
+  // today's count is the larger side, not the sum — no double counting.
+  // base preserves any count recorded before this log existed.
+  if(log.base === 0 && (state.dailyCounts[today] || 0) > Math.max(log.topic, log.diff))
+    log.base = (state.dailyCounts[today] || 0) - Math.max(log.topic, log.diff);
   if(delta > 0){
-    state.dailyCounts[today] = (state.dailyCounts[today] || 0) + 1;
-    state.bumpLog.count++;
+    log[source]++;
     markPracticed();
-  } else if(state.bumpLog.count > 0){
+  } else if(log[source] > 0){
     // Only undo today's own increments; correcting an old total must not
     // reduce today's count or erase a practice day.
-    state.dailyCounts[today] = Math.max(0, (state.dailyCounts[today] || 0) - 1);
-    state.bumpLog.count--;
-  }
+    log[source]--;
+  } else return;
+  const counted = Math.max(log.topic, log.diff);
+  state.dailyCounts[today] = log.base + counted;
 }
 
 document.addEventListener('click', e => {
@@ -473,7 +487,7 @@ document.addEventListener('click', e => {
     const before = s.solved;
     s.solved = clamp(s.solved + delta, 0, topic.target * 2);
     if(s.solved !== before){
-      bumpDaily(delta);
+      bumpDaily(delta, 'topic');
       if(delta > 0 && s.solved === topic.target) toast('🎉 ' + topic.name + ' target complete! Amazing work.');
       else if(delta > 0 && s.solved % 10 === 0) toast('💪 ' + s.solved + ' ' + topic.name + ' problems solved!');
     }
@@ -482,7 +496,7 @@ document.addEventListener('click', e => {
     const id = btn.dataset.diff;
     const before = state.diff[id];
     state.diff[id] = Math.max(0, before + delta);
-    if(state.diff[id] !== before) bumpDaily(delta);
+    if(state.diff[id] !== before) bumpDaily(delta, 'diff');
   }
   const saved = save(); renderAll();
   if(!saved) toast('⚠️ Could not save on this device (storage full or blocked)');
